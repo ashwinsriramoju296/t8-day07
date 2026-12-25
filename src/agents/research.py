@@ -1,17 +1,17 @@
-"""Ingestor agent: turns a raw ops note into structured facts. Rule-based."""
+"""Research agent: reads the ops note and collects raw facts. Rule-based (prototype, no LLM, no cloud)."""
 
 from src.agents.base import Agent, is_junk
 from src.models import AgentResult
 
 
-class IngestorAgent(Agent):
-    name = "ingestor"
-    job = "Read the ops note and pull out structured facts (site, date, shift, events, incidents, weather)."
+class ResearchAgent(Agent):
+    name = "research"
+    job = "Read the ops note and collect raw facts: site, date, shift, events, incidents, weather."
 
     def run(self, note_text) -> AgentResult:
         def work(text):
             if not isinstance(text, str) or text.strip() == "":
-                return None  # junk
+                return None
             facts = {
                 "site": None,
                 "date": None,
@@ -61,9 +61,8 @@ class IngestorAgent(Agent):
                     facts.setdefault(k.strip().lower(), v.strip())
             if is_junk(facts["site"]) or is_junk(facts["date"]):
                 return None
-            if len(facts["events"]) == 0 and len(facts["incidents"]) == 0:
-                if facts["weather"] is None:
-                    return None
+            if len(facts["events"]) == 0 and len(facts["incidents"]) == 0 and facts["weather"] is None:
+                return None
             return facts
 
         return self._wrap(work, note_text)

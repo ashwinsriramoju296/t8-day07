@@ -3,7 +3,10 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from src.agents import IngestorAgent, PlannerAgent, ReporterAgent, ValidatorAgent
+from src.agents import (
+    ResearchAgent, DataAgent, ModelAgent, BuildAgent,
+    CreativeAgent, ObserveAgent, ChiefAgent,
+)
 from src.agents.base import is_junk
 from src.orchestrator import Orchestrator
 
@@ -19,89 +22,134 @@ Weather: clear, 4C
 """
 
 
-def test_ingestor_extracts_site_and_date():
-    r = IngestorAgent().run(OPS_NOTE)
+def _facts():
+    return ResearchAgent().run(OPS_NOTE).output
+
+
+def _data():
+    return DataAgent().run(_facts()).output
+
+
+def _plan():
+    return ModelAgent().run(_data()).output
+
+
+def test_research_extracts_site_and_date():
+    r = ResearchAgent().run(OPS_NOTE)
     assert r.status == "ok"
     assert r.output["site"] == "Alpha Plant"
     assert r.output["date"] == "2026-12-24"
 
 
-def test_ingestor_extracts_events():
-    r = IngestorAgent().run(OPS_NOTE)
-    assert r.status == "ok"
-    assert len(r.output["events"]) == 2
-
-
-def test_ingestor_junk_on_empty():
-    r = IngestorAgent().run("")
+def test_research_junk_on_empty():
+    r = ResearchAgent().run("")
     assert r.status == "junk"
 
 
-def test_planner_produces_sections():
-    facts = IngestorAgent().run(OPS_NOTE).output
-    r = PlannerAgent().run(facts)
+def test_data_cleans_record():
+    r = DataAgent().run(_facts())
+    assert r.status == "ok"
+    assert r.output["site"] == "Alpha Plant"
+    assert r.output["event_count"] == 2
+    assert r.output["incident_count"] == 0
+
+
+def test_data_junk_on_empty():
+    r = DataAgent().run({})
+    assert r.status == "junk"
+
+
+def test_model_produces_sections():
+    r = ModelAgent().run(_data())
     assert r.status == "ok"
     assert "Header" in r.output
     assert "Events timeline" in r.output
     assert "Sign-off" in r.output
 
 
-def test_planner_junk_on_empty_facts():
-    r = PlannerAgent().run({})
+def test_model_junk_on_empty():
+    r = ModelAgent().run({})
     assert r.status == "junk"
 
 
-def test_reporter_contains_site_and_events():
-    facts = IngestorAgent().run(OPS_NOTE).output
-    plan = PlannerAgent().run(facts).output
-    r = ReporterAgent().run(facts, plan)
+def test_build_contains_site_and_events():
+    r = BuildAgent().run(_data(), _plan())
     assert r.status == "ok"
     assert "Alpha Plant" in r.output
     assert "Boiler 3 tripped" in r.output
 
 
-def test_reporter_junk_on_bad_plan():
-    facts = IngestorAgent().run(OPS_NOTE).output
-    r = ReporterAgent().run(facts, [])
+def test_build_junk_on_bad_plan():
+    r = BuildAgent().run(_data(), [])
     assert r.status == "junk"
 
 
-def test_validator_passes_good_report():
-    facts = IngestorAgent().run(OPS_NOTE).output
-    plan = PlannerAgent().run(facts).output
-    report = ReporterAgent().run(facts, plan).output
-    r = ValidatorAgent().run(report, facts)
+def test_creative_adds_headline():
+    report = BuildAgent().run(_data(), _plan()).output
+    r = CreativeAgent().run(report, _data())
+    assert r.status == "ok"
+    assert "Headline:" in r.output
+
+
+def test_creative_junk_on_empty_report():
+    r = CreativeAgent().run("", _data())
+    assert r.status == "junk"
+
+
+def test_observe_passes_good_report():
+    report = BuildAgent().run(_data(), _plan()).output
+    cre = CreativeAgent().run(report, _data()).output
+    r = ObserveAgent().run(cre, _data())
     assert r.status == "ok"
     assert r.output["valid"] is True
     assert r.output["issues"] == []
 
 
-def test_validator_fails_empty_report():
-    facts = IngestorAgent().run(OPS_NOTE).output
-    r = ValidatorAgent().run("", facts)
+def test_observe_fails_empty_report():
+    r = ObserveAgent().run("", _data())
     assert r.status == "ok"
     assert r.output["valid"] is False
 
 
+def test_chief_approves_good_report():
+    report = BuildAgent().run(_data(), _plan()).output
+    cre = CreativeAgent().run(report, _data()).output
+    obs = ObserveAgent().run(cre, _data()).output
+    r = ChiefAgent().run(cre, obs)
+    assert r.status == "ok"
+    assert r.output["approved"] is True
+
+
+def test_chief_junk_on_empty_report():
+    r = ChiefAgent().run("", {})
+    assert r.status == "junk"
+
+
 def test_orchestrator_end_to_end():
-    orch = Orchestrator(IngestorAgent(), PlannerAgent(), ReporterAgent(), ValidatorAgent())
+    orch = Orchestrator(
+        ResearchAgent(), DataAgent(), ModelAgent(), BuildAgent(),
+        CreativeAgent(), ObserveAgent(), ChiefAgent(),
+    )
     out = orch.run(OPS_NOTE)
-    assert len(out.trace) == 4
-    assert [s.agent for s in out.trace] == ["ingestor", "planner", "reporter", "validator"]
+    assert len(out.trace) == 7
+    assert [s.agent for s in out.trace] == ["research", "data", "model", "build", "creative", "observe", "chief"]
     assert out.report.strip() != ""
     assert out.validation.get("valid") is True
 
 
 def test_junk_agent_flagged_and_continues():
-    class JunkIngestor(IngestorAgent):
+    class JunkResearch(ResearchAgent):
         def run(self, note_text):
             from src.models import AgentResult
             return AgentResult(self.name, "junk", None, "simulated junk")
 
-    orch = Orchestrator(JunkIngestor(), PlannerAgent(), ReporterAgent(), ValidatorAgent())
+    orch = Orchestrator(
+        JunkResearch(), DataAgent(), ModelAgent(), BuildAgent(),
+        CreativeAgent(), ObserveAgent(), ChiefAgent(),
+    )
     out = orch.run(OPS_NOTE)
-    assert any("ingestor returned junk" in f for f in out.flags)
-    assert len(out.trace) == 4
+    assert any("research returned junk" in f for f in out.flags)
+    assert len(out.trace) == 7
     assert isinstance(out.report, str)
 
 

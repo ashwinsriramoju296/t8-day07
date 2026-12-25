@@ -1,13 +1,16 @@
 # t8-day07: Frontier Multi-Agent (Track 8, day 7)
 
-A small, checkable multi-agent system. Four agents, each with one clear job. No paid API and no cloud account. The planner slot is rule-based (this is where an LLM would sit); the README says so plainly.
+A small, checkable multi-agent system. Seven agents, each with one clear job. No paid API and no cloud account. Every agent is rule-based (prototype, no LLM, no cloud); the README says so plainly.
 
-## Agents
+## Agents (all rule-based)
 
-1. Ingestor: reads an ops note, pulls out structured facts.
-2. Planner: chooses report sections and order (rule-based).
-3. Reporter: renders the daily site report.
-4. Validator: checks the report for completeness and junk.
+1. Research: reads an ops note and collects raw facts.
+2. Data: cleans and structures the facts into a data record.
+3. Model: chooses report sections and order (rule-based planner).
+4. Build: assembles the daily site report.
+5. Creative: adds a headline and a friendly summary line.
+6. Observe: checks the report and records metrics.
+7. Chief: final review and sign-off.
 
 ## Run
 
@@ -15,7 +18,7 @@ A small, checkable multi-agent system. Four agents, each with one clear job. No 
 python3 run.py
 ```
 
-This takes one short ops note and produces a daily site report. It prints the agent-by-agent trace and saves output to output/run_output.txt.
+This takes one short ops note and produces a daily site report. It prints the agent-by-agent trace, writes per-agent logs to logs/agent_<name>.log, writes the full trace to logs/run-full.log, and saves the report to out/daily-report.md.
 
 ## Tests
 
@@ -23,7 +26,7 @@ This takes one short ops note and produces a daily site report. It prints the ag
 python3 -m pytest -q
 ```
 
-At least 8 tests, all passing. One test simulates an agent returning junk; the system flags it and continues.
+At least 8 tests, all passing. One test per agent, including a junk-input case where the system flags it and continues.
 
 ## Handover
 

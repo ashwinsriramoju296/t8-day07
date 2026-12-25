@@ -1,48 +1,46 @@
-"""Reporter agent: builds the daily site report text from facts and plan. Rule-based template."""
+"""Build agent: assembles the daily site report text. Rule-based (prototype, no LLM, no cloud)."""
 
 from src.agents.base import Agent
 from src.models import AgentResult
 
 
-class ReporterAgent(Agent):
-    name = "reporter"
-    job = "Render the daily site report from facts and the plan."
+class BuildAgent(Agent):
+    name = "build"
+    job = "Assemble the daily site report text from the data record and the plan."
 
-    def run(self, facts, plan) -> AgentResult:
-        def work(f, p):
-            if not isinstance(f, dict) or not f:
+    def run(self, data, plan) -> AgentResult:
+        def work(d, p):
+            if not isinstance(d, dict) or not d:
                 return None
             if not isinstance(p, list) or not p:
                 return None
+            site = d.get("site") or "Unknown site"
+            date = d.get("date") or "Unknown date"
             lines = []
-            site = f.get("site") or "Unknown site"
-            date = f.get("date") or "Unknown date"
             lines.append("# Daily Site Report")
             lines.append("")
             if "Header" in p:
                 lines.append("## Header")
                 lines.append(f"- Site: {site}")
                 lines.append(f"- Date: {date}")
-                if f.get("shift"):
-                    lines.append(f"- Shift: {f['shift']}")
+                if d.get("shift"):
+                    lines.append(f"- Shift: {d['shift']}")
                 lines.append("")
             if "Summary" in p:
                 lines.append("## Summary")
-                n_events = len(f.get("events") or [])
-                n_inc = len(f.get("incidents") or [])
-                lines.append(f"{n_events} event(s) logged, {n_inc} incident(s) reported.")
+                lines.append(f"{d.get('event_count', 0)} event(s) logged, {d.get('incident_count', 0)} incident(s) reported.")
                 lines.append("")
             if "Events timeline" in p:
                 lines.append("## Events timeline")
-                for e in (f.get("events") or []):
+                for e in (d.get("events") or []):
                     lines.append(f"- {e}")
-                if not (f.get("events") or []):
+                if not (d.get("events") or []):
                     lines.append("- (none)")
                 lines.append("")
             for sec in p:
                 if sec.startswith("Incidents"):
                     lines.append("## Incidents")
-                    incs = f.get("incidents") or []
+                    incs = d.get("incidents") or []
                     if incs:
                         for i in incs:
                             lines.append(f"- {i}")
@@ -50,9 +48,9 @@ class ReporterAgent(Agent):
                         lines.append("- None reported.")
                     lines.append("")
                     break
-            if "Weather" in p and f.get("weather"):
+            if "Weather" in p and d.get("weather"):
                 lines.append("## Weather")
-                lines.append(f"- {f['weather']}")
+                lines.append(f"- {d['weather']}")
                 lines.append("")
             if "Sign-off" in p:
                 lines.append("## Sign-off")
@@ -60,4 +58,4 @@ class ReporterAgent(Agent):
                 lines.append("")
             return "\n".join(lines).strip() + "\n"
 
-        return self._wrap(work, facts, plan)
+        return self._wrap(work, data, plan)
