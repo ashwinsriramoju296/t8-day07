@@ -1,0 +1,6 @@
+timestamp: 2026-12-25T19:40:46.287940
+agent: build
+job: Assemble the daily site report text from the data record and the plan.
+input: data record + plan
+output: # Daily Site Report  ## Header - Site: Alpha Plant - Date: 2026-12-24 - Shift: day  ## Summary 3 eve
+status: ok

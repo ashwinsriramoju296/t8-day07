@@ -1,0 +1,6 @@
+timestamp: 2026-12-25T19:40:46.287940
+agent: creative
+job: Add a short headline and a friendly summary line to the report.
+input: report + data record
+output: # Daily Site Report  Headline: Alpha Plant on 2026-12-24 - 3 event(s) logged. Friendly note: a calm 
+status: ok

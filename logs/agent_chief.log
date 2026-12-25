@@ -1,0 +1,6 @@
+timestamp: 2026-12-25T19:40:46.287940
+agent: chief
+job: Final review and sign-off of the report.
+input: report + observe result
+output: {'approved': True, 'notes': 'Approved.', 'final_report': '# Daily Site Report\n\nHeadline: Alpha Pla
+status: ok

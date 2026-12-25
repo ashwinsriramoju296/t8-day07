@@ -1,0 +1,6 @@
+timestamp: 2026-12-25T19:40:46.287940
+agent: observe
+job: Check the report for completeness and junk tokens, and record 3 metrics.
+input: report + data record
+output: {'valid': True, 'issues': [], 'metrics': {'agents_ok_target': 7, 'flags_target': 0, 'validation_vali
+status: ok

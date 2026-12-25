@@ -1,0 +1,6 @@
+timestamp: 2026-12-25T19:40:46.287940
+agent: research
+job: Read the ops note and collect raw facts: site, date, shift, events, incidents, weather.
+input: ops note text
+output: {'site': 'Alpha Plant', 'date': '2026-12-24', 'shift': 'day', 'events': ['Boiler 3 tripped at 09:14,
+status: ok

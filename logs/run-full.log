@@ -1,0 +1,76 @@
+7-AGENT RUN (all agents are rule-based, prototype, no LLM, no cloud)
+
+INPUT OPS NOTE:
+Site: Alpha Plant
+Date: 2026-12-24
+Shift: day
+Events:
+- Boiler 3 tripped at 09:14, restarted 10:02
+- Delivery of 200 tons coal at 11:30
+- Safety walk at 14:00, no findings
+Incidents:
+- none
+Weather: clear, 4C
+
+AGENT-BY-AGENT TRACE:
+[research] job: Read the ops note and collect raw facts: site, date, shift, events, incidents, weather.
+  input : ops note text
+  output: {'site': 'Alpha Plant', 'date': '2026-12-24', 'shift': 'day', 'events': ['Boiler 3 tripped at 09:14,
+  status: ok
+[data] job: Clean and structure the raw facts into a validated data record (counts, normalized lists).
+  input : raw facts
+  output: {'site': 'Alpha Plant', 'date': '2026-12-24', 'shift': 'day', 'events': ['Boiler 3 tripped at 09:14,
+  status: ok
+[model] job: Choose the report sections and their order from the data record (rule-based).
+  input : data record
+  output: Header, Summary, Events timeline, Incidents (none reported), Weather, Sign-off
+  status: ok
+[build] job: Assemble the daily site report text from the data record and the plan.
+  input : data record + plan
+  output: # Daily Site Report  ## Header - Site: Alpha Plant - Date: 2026-12-24 - Shift: day  ## Summary 3 eve
+  status: ok
+[creative] job: Add a short headline and a friendly summary line to the report.
+  input : report + data record
+  output: # Daily Site Report  Headline: Alpha Plant on 2026-12-24 - 3 event(s) logged. Friendly note: a calm 
+  status: ok
+[observe] job: Check the report for completeness and junk tokens, and record 3 metrics.
+  input : report + data record
+  output: {'valid': True, 'issues': [], 'metrics': {'agents_ok_target': 7, 'flags_target': 0, 'validation_vali
+  status: ok
+[chief] job: Final review and sign-off of the report.
+  input : report + observe result
+  output: {'approved': True, 'notes': 'Approved.', 'final_report': '# Daily Site Report\n\nHeadline: Alpha Pla
+  status: ok
+
+FLAGS: none
+VALIDATION: {'valid': True, 'issues': [], 'metrics': {'agents_ok_target': 7, 'flags_target': 0, 'validation_valid': True}}
+
+FINAL REPORT:
+# Daily Site Report
+
+Headline: Alpha Plant on 2026-12-24 - 3 event(s) logged.
+Friendly note: a calm day at Alpha Plant; see the timeline for details.
+
+
+## Header
+- Site: Alpha Plant
+- Date: 2026-12-24
+- Shift: day
+
+## Summary
+3 event(s) logged, 0 incident(s) reported.
+
+## Events timeline
+- Boiler 3 tripped at 09:14, restarted 10:02
+- Delivery of 200 tons coal at 11:30
+- Safety walk at 14:00, no findings
+
+## Incidents
+- None reported.
+
+## Weather
+- clear, 4C
+
+## Sign-off
+Prepared by the multi-agent system (rule-based).
+Approved by Chief agent.
